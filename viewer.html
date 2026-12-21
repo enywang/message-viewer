@@ -1,521 +1,1648 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Message Viewer</title>
-<style>
-:root{--bg:#f5f5f3;--card:#fff;--ink:#1c1c1e;--mut:#8a8a8e;--line:#e2e2de;--me:#0a84ff;--them:#e9e9eb;--hi:#ffe27a}
-@media(prefers-color-scheme:dark){:root{--bg:#0d0d0f;--card:#19191c;--ink:#f2f2f4;--mut:#8e8e93;--line:#2a2a2e;--them:#2a2a2e;--hi:#6b5a10}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
-header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:900px;margin:0 auto}
-.row+.row{margin-top:8px}
-input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-button{cursor:pointer}
-button.on{background:var(--me);color:#fff;border-color:var(--me)}
-#q{flex:1;min-width:160px}
-label{color:var(--mut);font-size:13px}
-main{max-width:900px;margin:0 auto;padding:16px}
-#drop{text-align:center;padding:80px 16px}
-#drop h1{font-size:28px;margin:0 0 8px}
-#drop p{color:var(--mut);max-width:440px;margin:8px auto}
-#drop label.btn{display:inline-block;margin-top:16px;background:var(--me);color:#fff;padding:10px 18px;border-radius:10px;cursor:pointer;font-size:15px}
-.day{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 8px}
-.meta{color:var(--mut);font-size:11px;margin:8px 12px 2px}
-.meta.s{text-align:right}
-.msg{display:flex;flex-direction:column;margin:2px 0;scroll-margin-top:170px}
-.msg.s{align-items:flex-end}
-.b{max-width:75%;padding:7px 12px;border-radius:18px;background:var(--them);white-space:pre-wrap;word-break:break-word;position:relative}
-.s .b{background:var(--me);color:#fff}
-.b a{color:inherit;text-decoration:underline}
-.b img,.b video{max-width:100%;max-height:320px;border-radius:12px;display:block;margin:2px 0;cursor:zoom-in}
-.b audio{max-width:100%}
-.miss{font-style:italic;opacity:.7}
-mark{background:var(--hi);color:inherit;border-radius:3px}
-.tb{font-size:12px;color:var(--mut);margin:2px 12px}
-.ctx{display:none;position:absolute;top:-8px;right:-8px;font-size:11px;padding:2px 8px}
-.msg:hover .ctx{display:block}
-.flash .b{outline:3px solid var(--hi)}
-.pager{text-align:center;margin:16px 0}
-#lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}
-#lb img{max-width:94vw;max-height:94vh}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.card h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:500}
-.big{font-size:30px;font-weight:600;letter-spacing:-.02em}
-.sub{color:var(--mut);font-size:13px}
-.wide{grid-column:1/-1}
-.bars{display:flex;align-items:flex-end;gap:2px;height:90px}
-.bars i{flex:1;background:var(--me);border-radius:2px 2px 0 0;min-height:1px;opacity:.85}
-.axis{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;margin-top:4px}
-ol{margin:0;padding:0;list-style:none}
-ol li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)}
-ol li:last-child{border:0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.empty{color:var(--mut);text-align:center;padding:40px}
-.hide{display:none}
-.quote{align-self:flex-start;font-size:12px;color:var(--mut);border-left:3px solid var(--line);padding:2px 8px;margin:6px 12px 2px;max-width:70%;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.s .quote{border-left:0;border-right:3px solid var(--line);align-self:flex-end}
-.rep{font-size:11px;margin:2px 12px;padding:1px 8px;border-radius:10px;align-self:flex-start}
-.s .rep{align-self:flex-end}
-.cap{position:absolute;top:6px;left:6px;font-size:11px;color:#fff;background:#0008;padding:1px 6px;border-radius:8px}
-.jh{font-size:11px;margin:2px 12px;padding:0 8px;border:0;background:none;color:var(--mut);align-self:flex-start;cursor:pointer}
-.msg.s .jh{align-self:flex-end}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.tile{position:relative;aspect-ratio:1;background:var(--card);border-radius:10px;overflow:hidden}
-.tile img,.tile video{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
-.tile audio{width:100%;margin-top:60px}
-.tile button{position:absolute;left:6px;bottom:6px;font-size:11px;padding:1px 7px;background:#000a;color:#fff;border:0}
-.ll li{align-items:center;gap:12px;padding:8px 0}
-.ll a{word-break:break-all}
-.pin{display:none;position:absolute;top:-8px;left:-8px;font-size:11px;padding:2px 7px}
-.msg:hover .pin,.pin.on{display:block}
-#md{position:fixed;inset:0;background:#0008;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px}
-#md.hide{display:none}
-.sheet{background:var(--bg);border-radius:16px;width:min(560px,100%);max-height:85vh;display:flex;flex-direction:column}
-.sh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-#mb{overflow:auto;padding:8px 16px 16px}
-.b button{color:var(--ink)}
-#drop.over{outline:2px dashed var(--me);outline-offset:-12px}
-#sl{flex:1;padding:0;border:0;background:none;accent-color:var(--me)}
-</style>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Message Viewer</title>
+    <style>
+        :root {
+            --bg: #f5f5f3;
+            --card: #fff;
+            --ink: #1c1c1e;
+            --muted: #8a8a8e;
+            --line: #e2e2de;
+            --me: #0a84ff;
+            --them: #e9e9eb;
+            --highlight: #ffe27a;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0d0d0f;
+                --card: #19191c;
+                --ink: #f2f2f4;
+                --muted: #8e8e93;
+                --line: #2a2a2e;
+                --them: #2a2a2e;
+                --highlight: #6b5a10;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .hide {
+            display: none;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .summary {
+            margin-bottom: 8px;
+        }
+
+        .empty {
+            color: var(--muted);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: var(--card);
+            border-bottom: 1px solid var(--line);
+            padding: 10px 16px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .row + .row {
+            margin-top: 8px;
+        }
+
+        input,
+        select,
+        button {
+            font: inherit;
+            color: inherit;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 10px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button.on {
+            background: var(--me);
+            color: #fff;
+            border-color: var(--me);
+        }
+
+        label {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        #searchInput {
+            flex: 1;
+            min-width: 160px;
+        }
+
+        #scrubber {
+            flex: 1;
+            padding: 0;
+            border: 0;
+            background: none;
+            accent-color: var(--me);
+        }
+
+        .file-btn {
+            cursor: pointer;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 10px;
+            background: var(--bg);
+            color: var(--ink);
+            font-size: 13px;
+        }
+
+        #dropZone {
+            text-align: center;
+            padding: 80px 16px;
+        }
+
+        #dropZone.over {
+            outline: 2px dashed var(--me);
+            outline-offset: -12px;
+        }
+
+        #dropZone h1 {
+            font-size: 28px;
+            margin: 0 0 8px;
+        }
+
+        #dropZone p {
+            color: var(--muted);
+            max-width: 440px;
+            margin: 8px auto;
+        }
+
+        #dropZone .file-btn {
+            display: inline-block;
+            margin-top: 16px;
+            background: var(--me);
+            color: #fff;
+            border-color: var(--me);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        .day {
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            margin: 18px 0 8px;
+        }
+
+        .meta {
+            color: var(--muted);
+            font-size: 11px;
+            margin: 8px 12px 2px;
+        }
+
+        .meta.sent {
+            text-align: right;
+        }
+
+        .msg {
+            display: flex;
+            flex-direction: column;
+            margin: 2px 0;
+            scroll-margin-top: 170px;
+        }
+
+        .msg.sent {
+            align-items: flex-end;
+        }
+
+        .msg.flash .bubble {
+            outline: 3px solid var(--highlight);
+        }
+
+        .bubble {
+            position: relative;
+            max-width: 75%;
+            padding: 7px 12px;
+            border-radius: 18px;
+            background: var(--them);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .sent .bubble {
+            background: var(--me);
+            color: #fff;
+        }
+
+        .bubble a {
+            color: inherit;
+            text-decoration: underline;
+        }
+
+        .bubble img,
+        .bubble video {
+            display: block;
+            max-width: 100%;
+            max-height: 320px;
+            margin: 2px 0;
+            border-radius: 12px;
+            cursor: zoom-in;
+        }
+
+        .bubble audio {
+            max-width: 100%;
+        }
+
+        .bubble button {
+            color: var(--ink);
+        }
+
+        .missing {
+            font-style: italic;
+            opacity: 0.7;
+        }
+
+        mark {
+            background: var(--highlight);
+            color: inherit;
+            border-radius: 3px;
+        }
+
+        .tapbacks {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 2px 12px;
+        }
+
+        .context,
+        .pin {
+            display: none;
+            position: absolute;
+            top: -8px;
+            font-size: 11px;
+            padding: 2px 8px;
+        }
+
+        .context {
+            right: -8px;
+        }
+
+        .pin {
+            left: -8px;
+        }
+
+        .msg:hover .context,
+        .msg:hover .pin,
+        .pin.on {
+            display: block;
+        }
+
+        .reply-tag {
+            align-self: flex-start;
+            max-width: 70%;
+            margin: 6px 12px 2px;
+            padding: 2px 8px;
+            border-left: 3px solid var(--line);
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sent .reply-tag {
+            align-self: flex-end;
+            border-left: 0;
+            border-right: 3px solid var(--line);
+        }
+
+        .replies-btn,
+        .edited-btn {
+            align-self: flex-start;
+            margin: 2px 12px;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+        }
+
+        .sent .replies-btn,
+        .sent .edited-btn {
+            align-self: flex-end;
+        }
+
+        .sentinel {
+            height: 1px;
+        }
+
+        .pager {
+            text-align: center;
+            margin: 16px 0;
+        }
+
+        .tiles {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 6px;
+        }
+
+        .tile {
+            position: relative;
+            aspect-ratio: 1;
+            background: var(--card);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .tile img,
+        .tile video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            cursor: zoom-in;
+        }
+
+        .tile audio {
+            width: 100%;
+            margin-top: 60px;
+        }
+
+        .tile-date {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            padding: 1px 6px;
+            border-radius: 8px;
+            background: #0008;
+            color: #fff;
+            font-size: 11px;
+        }
+
+        .tile button {
+            position: absolute;
+            left: 6px;
+            bottom: 6px;
+            padding: 1px 7px;
+            border: 0;
+            background: #000a;
+            color: #fff;
+            font-size: 11px;
+        }
+
+        ol {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        ol li {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        ol li:last-child {
+            border: 0;
+        }
+
+        .link-list li {
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+        }
+
+        .link-list a {
+            word-break: break-all;
+        }
+
+        .pin-thumb {
+            display: block;
+            height: 56px;
+            margin-top: 4px;
+            border-radius: 6px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .card h3 {
+            margin: 0 0 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        .card.wide {
+            grid-column: 1 / -1;
+        }
+
+        .stat-value {
+            font-size: 30px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 90px;
+        }
+
+        .bars i {
+            flex: 1;
+            min-height: 1px;
+            background: var(--me);
+            border-radius: 2px 2px 0 0;
+            opacity: 0.85;
+        }
+
+        .axis {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        #lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 9;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: #000d;
+        }
+
+        #lightbox img {
+            max-width: 94vw;
+            max-height: 94vh;
+        }
+
+        #popup {
+            position: fixed;
+            inset: 0;
+            z-index: 8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: #0008;
+        }
+
+        #popup.hide {
+            display: none;
+        }
+
+        .sheet {
+            display: flex;
+            flex-direction: column;
+            width: min(560px, 100%);
+            max-height: 85vh;
+            background: var(--bg);
+            border-radius: 16px;
+        }
+
+        .sheet-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        #popupBody {
+            overflow: auto;
+            padding: 8px 16px 16px;
+        }
+
+        .jump-btn {
+            align-self: flex-start;
+            margin: 2px 12px;
+            padding: 0 8px;
+            border: 0;
+            background: none;
+            color: var(--muted);
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .msg.sent .jump-btn {
+            align-self: flex-end;
+        }
+    </style>
 </head>
 <body>
-<header class="hide" id="bar">
-<div class="row">
-<input id="q" type="search" placeholder="Search messages">
-<button id="tm" class="on">Messages</button>
-<button id="tp">Media</button>
-<button id="tl">Links</button>
-<button id="tk">Pins</button>
-<button id="ts">Stats</button>
-<label class="btn" style="cursor:pointer">Load other<input type="file" id="f2" webkitdirectory multiple hidden></label>
-</div>
-<div class="row">
-<select id="who"><option value="">Everyone</option><option value="s">Me</option><option value="r">Them</option></select>
-<select id="kind"><option value="">All types</option><option value="media">Photos &amp; video</option><option value="link">Links</option><option value="react">Has reactions</option></select>
-<label>From <input type="date" id="d1"></label>
-<label>To <input type="date" id="d2"></label>
-<button id="clr">Clear</button>
-<label>Jump to <input type="date" id="jmp"></label>
-<span class="sub" id="cnt"></span>
-</div>
-<div class="row" id="scr"><input type="range" id="sl" min="0" max="0" value="0"><span class="sub" id="sd"></span></div>
-</header>
-<main>
-<section id="drop">
-<h1>Message Viewer</h1>
-<p>Drop the folder from your imessage-exporter run anywhere on this page, or choose it below. It should hold the .html files and the attachments folder. Nothing leaves this device.</p>
-<label class="btn">Choose export folder<input type="file" id="f1" webkitdirectory multiple hidden></label>
-<p id="st"></p>
-</section>
-<section id="view" class="hide"><div id="list"></div></section>
-<section id="media" class="hide"></section>
-<section id="links" class="hide"></section>
-<section id="pins" class="hide"></section>
-<section id="stats" class="hide"></section>
-</main>
-<div id="lb"><img alt=""></div>
-<div id="md" class="hide"><div class="sheet"><div class="sh"><b id="mt"></b><span><button id="mg">Go to message</button> <button id="mx">Close</button></span></div><div id="mb"></div></div></div>
-<script>
-const $=s=>document.querySelector(s);
-const RE=/([A-Z][a-z]{2} \d{1,2}, \d{4})\s+(\d{1,2}:\d{2}:\d{2})\s?([AP]M)/;
-const URLRE=/https?:\/\/[^\s<>"]+/g;
-const PAGE=250;
-let end=0,ws=-1,wf=null,busy=0,drag=0,fi=new Map(),th=-1,tab='m',mc=120,lc=200,M=[],F=[],start=0,files=new Map(),urls=new Map(),flashIdx=-1;
+    <header id="header" class="hide">
+        <div class="row">
+            <input id="searchInput" type="search" placeholder="Search messages">
+            <button data-tab="messages" class="on">Messages</button>
+            <button data-tab="media">Media</button>
+            <button data-tab="links">Links</button>
+            <button data-tab="pins">Pins</button>
+            <button data-tab="stats">Stats</button>
+            <label class="file-btn">Load other<input type="file" id="folderMore" webkitdirectory multiple hidden></label>
+        </div>
+        <div class="row">
+            <select id="filterWho">
+                <option value="">Everyone</option>
+                <option value="sent">Me</option>
+                <option value="received">Them</option>
+            </select>
+            <select id="filterKind">
+                <option value="">All types</option>
+                <option value="media">Photos &amp; video</option>
+                <option value="link">Links</option>
+                <option value="react">Has reactions</option>
+            </select>
+            <label>From <input type="date" id="dateFrom"></label>
+            <label>To <input type="date" id="dateTo"></label>
+            <button id="clearFilters">Clear</button>
+            <label>Jump to <input type="date" id="jumpDate"></label>
+            <span class="muted" id="count"></span>
+        </div>
+        <div class="row" id="scrubberRow">
+            <input type="range" id="scrubber" min="0" max="0" value="0">
+            <span class="muted" id="scrubberDate"></span>
+        </div>
+    </header>
 
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const dkey=t=>new Date(t).toLocaleDateString('en-CA');
+    <main>
+        <section id="dropZone">
+            <h1>Message Viewer</h1>
+            <p>Drop the folder from your imessage-exporter run anywhere on this page, or choose it below. It should hold the .html files and the attachments folder. Nothing leaves this device.</p>
+            <label class="file-btn">Choose export folder<input type="file" id="folderInput" webkitdirectory multiple hidden></label>
+            <p id="status"></p>
+        </section>
+        <section id="tab-messages" class="hide"><div id="list"></div></section>
+        <section id="tab-media" class="hide"></section>
+        <section id="tab-links" class="hide"></section>
+        <section id="tab-pins" class="hide"></section>
+        <section id="tab-stats" class="hide"></section>
+    </main>
 
-function res(base,src){
- if(!src)return null;
- if(/^(https?:|data:|blob:)/.test(src))return src;
- const p=base.split('/').slice(0,-1);
- for(const s of decodeURIComponent(src.split('?')[0]).split('/')){if(s==='..')p.pop();else if(s&&s!=='.'&&s!=='~')p.push(s)}
- let f=files.get(p.join('/'));
- if(!f){const tail=p.slice(-3).join('/');for(const[k,v]of files)if(k.endsWith(tail)){f=v;break}}
- if(!f)return null;
- if(!urls.has(f))urls.set(f,URL.createObjectURL(f));
- return urls.get(f)
-}
+    <div id="lightbox"><img alt=""></div>
 
-function parse(doc,path){
- doc.querySelectorAll('.message').forEach(m=>{
-  if(m.closest('.replies,.reply'))return;
-  const own=e=>e.closest('.message')===m&&!e.closest('.replies,.reply');
-  const box=m.querySelector('.sent,.received')||m;
-  const sent=box.classList.contains('sent');
-  const ts=m.querySelector('.timestamp');
-  const mt=ts&&ts.textContent.match(RE);
-  if(!mt)return;
-  const t=new Date(`${mt[1]} ${mt[2]} ${mt[3]}`).getTime();
-  if(isNaN(t))return;
-  const sender=(m.querySelector('.sender')?.textContent||'').trim()||(sent?'Me':'Them');
-  const media=[];
-  m.querySelectorAll('img,video,audio').forEach(e=>{
-   if(!own(e)||e.closest('.tapbacks'))return;
-   const src=e.getAttribute('src')||e.querySelector('source')?.getAttribute('src');
-   media.push({type:e.tagName.toLowerCase(),src:res(path,src)})
-  });
-  const rl=[...m.querySelectorAll('a[href^="#"]')].filter(e=>e.closest('.message')===m&&!e.closest('.tapbacks')).map(e=>{try{return decodeURIComponent(e.getAttribute('href').slice(1))}catch{return e.getAttribute('href').slice(1)}});
-  const ids=[m.id,...[...m.querySelectorAll('[id]')].filter(own).map(e=>e.id)].filter(Boolean);
-  const cl=m.cloneNode(true);cl.querySelectorAll('.replies,.reply').forEach(e=>e.remove());
-  const isReply=rl.length>0||/(responded|replies|replied) to an earlier message/i.test(cl.textContent);
-  const text=[...m.querySelectorAll('.bubble')].filter(own).map(b=>b.textContent.replace(/\s+\n/g,'\n').trim()).filter(Boolean).join('\n').replace(/^.*(responded|replies|replied) to an earlier message.*$/gim,'').trim();
-  const tb=[...m.querySelectorAll('.tapbacks')].filter(own).map(e=>e.textContent.replace(/\s+/g,' ').trim()).join(' ');
-  const nt=[...m.querySelectorAll('.replies .timestamp,.reply .timestamp')].map(e=>{const x=e.textContent.match(RE);return x?new Date(`${x[1]} ${x[2]} ${x[3]}`).getTime():NaN}).filter(v=>!isNaN(v));
-  const ah=[...m.querySelectorAll('a[href^="http"]')].filter(own).map(a=>a.getAttribute('href'));
-  const links=[...new Set([...(text.match(URLRE)||[]),...ah].map(u=>u.replace(/[.,;:!?)\]]+$/,'')))];
-  M.push({t,sent,sender,text,media,tb,ids,rl,nt,isReply,rt:-1,links})
- })
-}
+    <div id="popup" class="hide">
+        <div class="sheet">
+            <div class="sheet-head">
+                <b id="popupTitle"></b>
+                <button id="popupClose">Close</button>
+            </div>
+            <div id="popupBody"></div>
+        </div>
+    </div>
 
-async function load(list){
- files=new Map();urls.forEach(u=>URL.revokeObjectURL(u));urls=new Map();M=[];
- const htmls=[];
- for(const f of list){const p=PATHS.get(f)||f.webkitRelativePath||f.name;files.set(p,f);if(/\.html?$/i.test(f.name))htmls.push(f)}
- let seen=0,sample='';
- try{
-  for(const h of htmls){
-   $('#st').textContent=`Parsing ${h.name}…`;
-   await new Promise(r=>setTimeout(r,20));
-   const doc=new DOMParser().parseFromString(await h.text(),'text/html');
-   seen+=doc.querySelectorAll('.message').length;
-   sample=sample||doc.querySelector('.timestamp')?.textContent.trim()||'';
-   parse(doc,PATHS.get(h)||h.webkitRelativePath||h.name)
-  }
- }catch(err){$('#st').textContent='Error: '+err.message;return}
- if(!M.length){$('#st').textContent=htmls.length?`Read ${htmls.length} html file(s), ${seen} message blocks, 0 parsed. Sample timestamp: "${sample}"`:'No .html file in that selection.';return}
- $('#st').textContent='';
- M.sort((a,b)=>a.t-b.t);
- M.forEach((m,i)=>m.i=i);
- const idm=new Map();M.forEach(m=>m.ids.forEach(k=>idm.set(k,m.i)));
- const lk=k=>idm.has(k)?idm.get(k):idm.get(k.split(/[.:]/)[0]);
- const tmap=new Map();M.forEach(m=>{if(!tmap.has(m.t))tmap.set(m.t,[]);tmap.get(m.t).push(m.i)});
- M.forEach(m=>{
-  for(const k of m.rl){const j=lk(k);if(j===undefined||j===m.i)continue;if(j>m.i){if(M[j].rt<0)M[j].rt=m.i}else if(m.isReply&&m.rt<0)m.rt=j}
-  for(const t of m.nt)for(const j of tmap.get(t)||[])if(j>m.i&&M[j].rt<0&&M[j].isReply)M[j].rt=m.i
- });
- M.forEach(m=>{if(m.rt>=0)(M[m.rt].kids||(M[m.rt].kids=[])).push(m.i)});
- $('#drop').classList.add('hide');$('#bar').classList.remove('hide');
- const d=dkey(M[0].t),e=dkey(M.at(-1).t);
- for(const id of['d1','d2','jmp']){$('#'+id).min=d;$('#'+id).max=e}
- show('m');apply()
-}
+    <script>
+        const $ = selector => document.querySelector(selector);
+        const byId = id => document.getElementById(id);
 
-function apply(jump){
- const q=$('#q').value.trim().toLowerCase(),who=$('#who').value,kind=$('#kind').value;
- const a=$('#d1').value?new Date($('#d1').value+'T00:00').getTime():-Infinity;
- const b=$('#d2').value?new Date($('#d2').value+'T23:59:59').getTime():Infinity;
- F=M.filter(m=>m.t>=a&&m.t<=b&&(!who||(who==='s')===m.sent)&&(!q||m.text.toLowerCase().includes(q)||m.tb.toLowerCase().includes(q))
-  &&(!kind||(kind==='media'?m.media.length:kind==='link'?m.links.length:m.tb))&&(th<0||m.i===th||m.rt===th));
- start=0;mc=120;lc=200;fi=new Map();F.forEach((m,k)=>fi.set(m.i,k));$('#sl').max=Math.max(0,F.length-1);$('#sl').value=0;$('#sd').textContent=F.length?fd(F[0].t):'';
- if(jump){const j=new Date(jump+'T00:00').getTime();const i=F.findIndex(m=>m.t>=j);start=Math.max(0,i<0?0:i)}
- $('#cnt').textContent=`${F.length.toLocaleString()} of ${M.length.toLocaleString()}${th>=0?' (thread)':''}`;
- render();refresh()
-}
+        const TIMESTAMP_RE = /([A-Z][a-z]{2} \d{1,2}, \d{4})\s+(\d{1,2}:\d{2}:\d{2})\s?([AP]M)/;
+        const URL_RE = /https?:\/\/[^\s<>"]+/g;
+        const REPLY_NOTE = /(?:responded|replies|replied) to an earlier message/i;
+        const REPLY_NOTE_LINE = /^.*(?:responded|replies|replied) to an earlier message.*$/gim;
+        const NESTED = '.replies, .reply';
+        const EDIT_LABEL = /Edited(?: \d+ [a-z]+,?)+ later/gi;
+        const EDIT_HINT = /edited|later/i;
+        const MARK_START = '\u0001';
+        const MARK_END = '\u0002';
+        const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
-function body(m,q){
- let h=esc(m.text).replace(URLRE,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
- if(q){const r=new RegExp(`(<[^>]+>)|(${esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi');h=h.replace(r,(x,tag,hit)=>tag||`<mark>${hit}</mark>`)}
- return h
-}
+        const PAGE_SIZE = 250;
+        const MAX_WINDOW = 1000;
+        const MEDIA_STEP = 120;
+        const LINK_STEP = 200;
+        const TEN_MINUTES = 10 * 60 * 1000;
+        const SIX_HOURS = 6 * 60 * 60 * 1000;
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const PIN_STORAGE_KEY = 'mv-pins';
+        const TABS = ['messages', 'media', 'links', 'pins', 'stats'];
 
-function render(){
- const q=$('#q').value.trim();
- if(start!==ws||F!==wf||flashIdx>=0){end=Math.min(F.length,start+PAGE);ws=start;wf=F}
- const sl=F.slice(start,end);
- if(!sl.length){$('#list').innerHTML='<p class="empty">No messages match.</p>';return}
- let h='',day='',prev=null;
- if(start>0)h+='<div class="sent-n" data-d="-1" style="height:1px"></div>';
- for(const m of sl){
-  const dk=dkey(m.t);
-  if(dk!==day){day=dk;prev=null;h+=`<div class="day">${new Date(m.t).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>`}
-  const time=new Date(m.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  if(!prev||prev.sent!==m.sent||m.t-prev.t>6e5)h+=`<div class="meta ${m.sent?'s':''}">${m.sent?'':esc(m.sender)+' · '}${time}</div>`;
-  prev=m;
-  let inner='';
-  for(const x of m.media){
-   if(!x.src)inner+=`<div class="miss">attachment not found</div>`;
-   else if(x.type==='img')inner+=`<img src="${x.src}" loading="lazy" alt="">`;
-   else if(x.type==='video')inner+=`<video src="${x.src}" controls preload="metadata"></video>`;
-   else inner+=`<audio src="${x.src}" controls></audio>`
-  }
-  if(m.text)inner+=body(m,q);
-  if(!inner)inner='<span class="miss">(empty)</span>';
-  const ctx=F.length!==M.length?`<button class="ctx" data-c="${m.i}">Context</button>`:'';
-  const pm=m.rt>=0?M[m.rt]:null;
-  const qt=pm?`<div class="quote" data-t="${m.i}">↩ Reply · see thread</div>`:m.isReply?`<div class="quote" data-t="${m.i}">↩ replied to an earlier message</div>`:'';
-  const kids=m.kids?`<button class="rep" data-t="${m.i}">${m.kids.length} repl${m.kids.length>1?'ies':'y'}</button>`:'';
-  h+=`<div class="msg ${m.sent?'s':''}" data-i="${m.i}">${qt}<div class="b">${inner}${ctx}${pinb(m)}</div>${kids}${m.tb?`<div class="tb">${esc(m.tb)}</div>`:''}</div>`
- }
- if(end<F.length)h+='<div class="sent-n" data-d="1" style="height:1px"></div>';
- $('#list').innerHTML=h;
- io.disconnect();document.querySelectorAll('#list .sent-n').forEach(x=>io.observe(x));
- if(flashIdx>=0){const e=$(`[data-i="${flashIdx}"]`);if(e){e.classList.add('flash');e.scrollIntoView({block:'center'})}flashIdx=-1}
-}
+        const STOP_WORDS = new Set(`
+            the and you that for are but not with this have was just its it's i'm dont don't like what your can all get
+            got out how now they them then she him her has had one yeah lol ok okay too about would will when there from
+            know think going really been were did who why also still our his want need more some than into over see
+            that's i'll i've it'll you're doesn't didn't cant can't wont won't yes lets we're they're there's what's he's
+            she's i'd isn't aren't wasn't haven't couldn't wouldn't shouldn't gonna wanna didnt doesnt thats whats
+        `.split(/\s+/).filter(Boolean));
 
-const STOP=new Set("the and you that for are but not with this have was just its it's i'm dont don't like what your can all get got out how now they them then she him her has had one yeah lol ok okay too about would will when there from know think going really been were did who why also still our his want need more some than into over see that's i'll i've it'll you're doesn't didn't cant can't wont won't".split(' '));
-"yes lets we're they're there's what's he's she's i'd isn't aren't wasn't haven't couldn't wouldn't shouldn't gonna wanna dont cant wont didnt doesnt thats whats".split(' ').forEach(w=>STOP.add(w));
-const topN=(m,n)=>[...m].sort((x,y)=>y[1]-x[1]).slice(0,n);
-const inc=(m,k)=>m.set(k,(m.get(k)||0)+1);
-const li=r=>`<ol>${r.map(([k,v])=>`<li><span>${esc(String(k))}</span><b>${v}</b></li>`).join('')||'<li class="sub">none</li>'}</ol>`;
-const bars=(arr,lab)=>{const mx=Math.max(...arr,1);return`<div class="bars">${arr.map((v,i)=>`<i title="${lab[i]}: ${v}" style="height:${v/mx*100}%"></i>`).join('')}</div>`};
-const med=a=>{if(!a.length)return null;a=[...a].sort((x,y)=>x-y);return a[a.length>>1]};
-const dur=ms=>ms==null?'–':ms<6e4?Math.round(ms/1e3)+'s':ms<36e5?Math.round(ms/6e4)+' min':(ms/36e5).toFixed(1)+' h';
+        const dom = {
+            header: byId('header'),
+            search: byId('searchInput'),
+            who: byId('filterWho'),
+            kind: byId('filterKind'),
+            from: byId('dateFrom'),
+            to: byId('dateTo'),
+            jump: byId('jumpDate'),
+            clear: byId('clearFilters'),
+            count: byId('count'),
+            scrubberRow: byId('scrubberRow'),
+            scrubber: byId('scrubber'),
+            scrubberDate: byId('scrubberDate'),
+            dropZone: byId('dropZone'),
+            status: byId('status'),
+            folderInput: byId('folderInput'),
+            folderMore: byId('folderMore'),
+            list: byId('list'),
+            lightbox: byId('lightbox'),
+            lightboxImage: $('#lightbox img'),
+            popup: byId('popup'),
+            popupTitle: byId('popupTitle'),
+            popupBody: byId('popupBody'),
+            popupClose: byId('popupClose'),
+        };
 
-function stats(){
- const a=F,el=$('#stats');
- if(!a.length){el.innerHTML='<p class="empty">No messages in this filter.</p>';return}
- const sent=a.filter(m=>m.sent).length,rec=a.length-sent;
- const hr=Array(24).fill(0),wd=Array(7).fill(0),days=new Map(),months=new Map();
- const W={s:new Map(),r:new Map()},E=new Map(),D=new Map(),rt={s:[],r:[]},st={s:0,r:0};
- let media=0,links=0,words={s:0,r:0};
- a.forEach((m,i)=>{
-  const d=new Date(m.t);hr[d.getHours()]++;wd[d.getDay()]++;
-  inc(days,dkey(m.t));inc(months,dkey(m.t).slice(0,7));
-  const side=m.sent?'s':'r';
-  media+=m.media.length;links+=m.links.length;
-  m.links.forEach(u=>{try{inc(D,new URL(u).hostname.replace(/^www\./,''))}catch{}});
-  (m.text.toLowerCase().replace(/[’‘]/g,"'").replace(URLRE,' ').match(/[a-z][a-z']{2,}/g)||[]).forEach(w=>{words[side]++;if(!STOP.has(w))inc(W[side],w)});
-  (m.text.match(/\p{Extended_Pictographic}/gu)||[]).forEach(e=>inc(E,e));
-  const p=a[i-1];
-  if(!p||m.t-p.t>216e5)st[side]++;
-  else if(p.sent!==m.sent&&m.t-p.t<216e5)rt[side].push(m.t-p.t)
- });
- const dk=[...days.keys()].sort(),dn=dk.map(k=>Math.round(Date.parse(k)/864e5));
- let streak=1,best=1,gap=0,gapAt='';
- for(let i=1;i<dn.length;i++){
-  if(dn[i]-dn[i-1]===1){streak++;best=Math.max(best,streak)}else{streak=1}
-  if(dn[i]-dn[i-1]-1>gap){gap=dn[i]-dn[i-1]-1;gapAt=dk[i-1]}
- }
- const busy=topN(days,1)[0];
- const mk=[...months.keys()].sort();
- const first=new Date(a[0].t),last=new Date(a.at(-1).t);
- const span=Math.max(1,Math.round((last-first)/864e5)+1);
- const hl=Array.from({length:24},(_,i)=>(i%12||12)+(i<12?'a':'p'));
- const wl=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
- el.innerHTML=`<div class="grid">
- <div class="card"><h3>Messages</h3><div class="big">${a.length.toLocaleString()}</div><div class="sub">${sent.toLocaleString()} sent · ${rec.toLocaleString()} received · ${(a.length/span).toFixed(1)}/day</div></div>
- <div class="card"><h3>Busiest day</h3><div class="big">${busy[1]}</div><div class="sub">${busy[0]} · ${days.size} active days of ${span}</div></div>
- <div class="card"><h3>Longest streak</h3><div class="big">${best} days</div><div class="sub">longest silence: ${gap} days${gap?' after '+gapAt:''}</div></div>
- <div class="card"><h3>Media and links</h3><div class="big">${media.toLocaleString()}</div><div class="sub">attachments · ${links.toLocaleString()} links shared</div></div>
- <div class="card"><h3>Median reply time</h3><div class="two"><div><div class="big">${dur(med(rt.s))}</div><div class="sub">me</div></div><div><div class="big">${dur(med(rt.r))}</div><div class="sub">them</div></div></div></div>
- <div class="card"><h3>Starts the conversation (6h+ gap)</h3><div class="two"><div><div class="big">${st.s}</div><div class="sub">me</div></div><div><div class="big">${st.r}</div><div class="sub">them</div></div></div></div>
- <div class="card wide"><h3>Messages by month</h3>${bars(mk.map(k=>months.get(k)),mk)}<div class="axis"><span>${mk[0]}</span><span>${mk.at(-1)}</span></div></div>
- <div class="card"><h3>By hour</h3>${bars(hr,hl)}<div class="axis"><span>12a</span><span>12p</span><span>11p</span></div></div>
- <div class="card"><h3>By weekday</h3>${bars(wd,wl)}<div class="axis">${wl.map(x=>`<span>${x}</span>`).join('')}</div></div>
- <div class="card"><h3>Top words · me</h3>${li(topN(W.s,10))}</div>
- <div class="card"><h3>Top words · them</h3>${li(topN(W.r,10))}</div>
- <div class="card"><h3>Top emoji</h3>${li(topN(E,10))}</div>
- <div class="card"><h3>Top link domains</h3>${li(topN(D,10))}</div>
- </div>`
-}
+        let messages = [];
+        let filtered = [];
+        let positionOf = new Map();
+        let files = new Map();
+        let objectUrls = new Map();
+        const filePaths = new WeakMap();
 
-const snip=m=>(m.text||(m.media.length?'[attachment]':'')).slice(0,90);
-const fd=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+        let windowStart = 0;
+        let windowEnd = 0;
+        let renderedStart = -1;
+        let renderedList = null;
+        let flashIndex = -1;
+        let activeTab = 'messages';
+        let mediaLimit = MEDIA_STEP;
+        let linkLimit = LINK_STEP;
+        let scrubbing = false;
+        let scrollFrame = 0;
+        let scrubTimer;
+        let searchTimer;
 
-function gallery(){
- const it=[],el=$('#media');
- F.forEach(m=>m.media.forEach(x=>{if(x.src)it.push({x,m})}));
- if(!it.length){el.innerHTML='<p class="empty">No media in this filter.</p>';return}
- el.innerHTML=`<div class="sub" style="margin-bottom:8px">${it.length.toLocaleString()} items</div><div class="tiles">${it.slice(0,mc).map(({x,m})=>{
-  const tag=x.type==='img'?`<img src="${x.src}" loading="lazy" alt="">`:x.type==='video'?`<video src="${x.src}#t=0.1" preload="metadata" controls></video>`:`<audio src="${x.src}" controls></audio>`;
-  return`<div class="tile">${tag}<span class="cap">${fd(m.t)}</span><button data-n="${m.i}">Context</button></div>`}).join('')}</div>${it.length>mc?'<div class="pager"><button data-mc="1">Show more</button></div>':''}`
-}
+        const escapeHtml = text => text.replace(/[&<>"]/g, char => ESCAPES[char]);
+        const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const dayKey = time => new Date(time).toLocaleDateString('en-CA');
+        const formatDate = time => new Date(time).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+        const formatTime = time => new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const formatDay = time => new Date(time).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        const increment = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+        const topEntries = (map, count) => [...map].sort((a, b) => b[1] - a[1]).slice(0, count);
+        const pathOf = file => filePaths.get(file) || file.webkitRelativePath || file.name;
 
-function linkList(){
- const it=[],el=$('#links');
- F.forEach(m=>m.links.forEach(u=>it.push({u,m})));
- if(!it.length){el.innerHTML='<p class="empty">No links in this filter.</p>';return}
- el.innerHTML=`<div class="sub" style="margin-bottom:8px">${it.length.toLocaleString()} links</div><div class="card"><ol class="ll">${it.slice(0,lc).map(({u,m})=>{
-  let d=u;try{d=new URL(u).hostname.replace(/^www\./,'')}catch{}
-  return`<li><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.length>80?u.slice(0,80)+'…':u)}</a><br><span class="sub">${esc(d)} · ${m.sent?'Me':esc(m.sender)} · ${fd(m.t)}</span></span><button data-n="${m.i}">Context</button></li>`}).join('')}</ol></div>${it.length>lc?'<div class="pager"><button data-lc="1">Show more</button></div>':''}`
-}
+        function hostname(url) {
+            try {
+                return new URL(url).hostname.replace(/^www\./, '');
+            } catch {
+                return '';
+            }
+        }
 
-const pins=new Map();
-const PK='mv-pins';
-const idb=()=>new Promise((res,rej)=>{const q=indexedDB.open('mv',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
-async function idbGet(){try{const d=await idb();return await new Promise(r=>{const g=d.transaction('k').objectStore('k').get(PK);g.onsuccess=()=>r(g.result);g.onerror=()=>r(null)})}catch{return null}}
-async function idbSet(v){try{const d=await idb();d.transaction('k','readwrite').objectStore('k').put(v,PK)}catch{}}
-function saveP(){const a=[...pins.entries()];try{localStorage.setItem(PK,JSON.stringify(a))}catch{}idbSet(a)}
-async function loadP(){
- let a=[];try{a=JSON.parse(localStorage.getItem(PK)||'[]')}catch{}
- const b=await idbGet();
- [...(b||[]),...a].forEach(x=>{const[k,v]=Array.isArray(x)?x:[x,{}];if(!pins.has(k)||!pins.get(k).t)pins.set(k,v)});
- if(tab==='k'&&M.length)pinList()
-}
-function exportPins(){
- const b=new Blob([JSON.stringify([...pins.entries()],null,1)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pinned-messages.json';a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
-document.addEventListener('change',async e=>{
- if(e.target.id!=='pi'||!e.target.files[0])return;
- try{JSON.parse(await e.target.files[0].text()).forEach(x=>{const[k,v]=Array.isArray(x)?x:[x,{}];pins.set(k,v)});saveP();pinList()}catch{}
-});
-loadP();
-try{navigator.storage?.persist?.()}catch{}
-const pk=m=>m.ids[0]||`${m.t}|${m.sent}|${m.text.slice(0,60)}`;
-const pinb=m=>{const on=pins.has(pk(m));return`<button class="pin${on?' on':''}" data-pin="${m.i}">${on?'★':'☆'}</button>`};
-function togglePin(i,b){
- const k=pk(M[i]);
- if(pins.has(k))pins.delete(k);else pins.set(k,{t:M[i].t,sender:M[i].sender,text:M[i].text.slice(0,300)});
- saveP();
- if(tab==='k')pinList();else{b.textContent=pins.has(k)?'★':'☆';b.classList.toggle('on',pins.has(k))}
-}
-function pinList(){
- const it=M.filter(m=>pins.has(pk(m))),el=$('#pins');
- const bar=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button data-pe="1">Export pins</button><label style="cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)">Import pins<input type="file" id="pi" accept=".json" hidden></label><span class="sub">${it.length} pinned</span></div>`;
- if(!it.length){el.innerHTML=bar+'<p class="empty">No pinned messages yet. Hover a message and tap ☆.</p>';return}
- el.innerHTML=bar+`<div class="card"><ol class="ll">${it.map(m=>{
-  const im=m.media.find(x=>x.type==='img'&&x.src);
-  return`<li><span>${m.sent?'Me':esc(m.sender)} · <span class="sub">${fd(m.t)}</span><br>${esc((m.text||'').slice(0,200))}${im?`<img src="${im.src}" alt="" style="height:56px;border-radius:6px;display:block;margin-top:4px">`:''}</span><span><button data-c="${m.i}">Context</button> <button data-pin="${m.i}">Unpin</button></span></li>`}).join('')}</ol></div>`
-}
-const mini=(m,hl)=>{
- const md=m.media.map(x=>x.src&&x.type==='img'?`<img src="${x.src}" alt="">`:'').join('');
- return`<div class="msg ${m.sent?'s':''}${hl?' flash':''}"><div class="meta ${m.sent?'s':''}">${m.sent?'':esc(m.sender)+' · '}${fd(m.t)} ${new Date(m.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</div><div class="b">${md}${esc(m.text)}</div><button class="jh" data-j="${m.i}">Jump here</button></div>`
-};
-function openThread(i){
- const m=M[i];let ids=[],note='';
- if(m.rt>=0||m.kids){
-  let r=i;while(M[r].rt>=0)r=M[r].rt;
-  const set=new Set([r]),st=[r];
-  while(st.length){const x=st.pop();(M[x].kids||[]).forEach(k=>{if(!set.has(k)){set.add(k);st.push(k)}})}
-  ids=[...set].sort((a,b)=>a-b)
- }else{
-  for(let j=Math.max(0,i-8);j<=Math.min(M.length-1,i+2);j++)ids.push(j);
-  note="The export doesn't link this reply to its original, so these are the nearby messages."
- }
- $('#mt').textContent=note?'Nearby messages':`Thread · ${ids.length} messages`;
- $('#mb').innerHTML=(note?`<p class="sub">${note}</p>`:'')+ids.map(j=>mini(M[j],j===i)).join('');
- $('#md').dataset.go=i;$('#md').classList.remove('hide');
- const f=$('#mb .flash');if(f)f.scrollIntoView({block:'center'})
-}
-function openNear(i){
- const ids=[];for(let j=Math.max(0,i-6);j<=Math.min(M.length-1,i+6);j++)ids.push(j);
- $('#mt').textContent='Context';
- $('#mb').innerHTML=ids.map(j=>mini(M[j],j===i)).join('');
- $('#md').dataset.go=i;$('#md').classList.remove('hide');
- const f=$('#mb .flash');if(f)f.scrollIntoView({block:'center'})
-}
-const ctxJump=i=>{
- $('#q').value='';$('#who').value='';$('#kind').value='';$('#d1').value='';$('#d2').value='';
- th=-1;F=M;start=Math.max(0,i-60);flashIdx=i;show('m');
- $('#cnt').textContent=`${M.length.toLocaleString()} of ${M.length.toLocaleString()}`;render()
-};
-const MAXW=1000;
-function keep(fn){
- const a=[...document.querySelectorAll('#list .msg')].find(e=>e.getBoundingClientRect().bottom>0);
- const id=a&&a.dataset.i,top=a?a.getBoundingClientRect().top:0;
- fn();
- const b=id&&document.querySelector(`#list [data-i="${id}"]`);
- if(b)scrollBy(0,b.getBoundingClientRect().top-top)
-}
-function grow(d){
- if(d<0){start=Math.max(0,start-PAGE);if(end-start>MAXW)end=start+MAXW}
- else{end=Math.min(F.length,end+PAGE);if(end-start>MAXW)start=end-MAXW}
- ws=start;render()
-}
-const io=new IntersectionObserver(es=>{
- for(const x of es)if(x.isIntersecting){keep(()=>grow(+x.target.dataset.d));break}
-},{rootMargin:'800px'});
-let raf=0;
-addEventListener('scroll',()=>{
- if(raf||drag||tab!=='m')return;
- raf=requestAnimationFrame(()=>{
-  raf=0;
-  const a=[...document.querySelectorAll('#list .msg')].find(e=>e.getBoundingClientRect().bottom>140);
-  if(!a)return;
-  const k=fi.get(+a.dataset.i);
-  if(k===undefined)return;
-  $('#sl').value=k;$('#sd').textContent=fd(F[k].t)
- })
-},{passive:true});
-$('#sl').addEventListener('pointerdown',()=>{drag=1});
-addEventListener('pointerup',()=>{drag=0});
-let sdT;
-$('#sl').oninput=e=>{
- const k=+e.target.value;
- $('#sd').textContent=F[k]?fd(F[k].t):'';
- clearTimeout(sdT);
- sdT=setTimeout(()=>{
-  if(!F[k])return;
-  start=Math.max(0,k-30);render();
-  const el=document.querySelector(`#list [data-i="${F[k].i}"]`);
-  if(el)el.scrollIntoView({block:'start'})
- },80)
-};
-const TABS={m:['view','tm'],p:['media','tp'],l:['links','tl'],k:['pins','tk'],s:['stats','ts']};
-function refresh(){if(tab==='s')stats();else if(tab==='p')gallery();else if(tab==='l')linkList();else if(tab==='k')pinList()}
-function show(v){
- tab=v;
- $('#scr').classList.toggle('hide',v!=='m');
- for(const k in TABS){$('#'+TABS[k][0]).classList.toggle('hide',k!==v);$('#'+TABS[k][1]).classList.toggle('on',k===v)}
- refresh()
-}
+        function parseTimestamp(text) {
+            const match = text.match(TIMESTAMP_RE);
+            return match ? new Date(`${match[1]} ${match[2]} ${match[3]}`).getTime() : NaN;
+        }
 
-let tm;
-$('#q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>apply(),150)};
-for(const id of['who','kind','d1','d2'])$('#'+id).onchange=()=>apply();
-$('#jmp').onchange=e=>{if(e.target.value){show('m');apply(e.target.value)}};
-$('#clr').onclick=()=>{th=-1;$('#q').value='';$('#who').value='';$('#kind').value='';$('#d1').value='';$('#d2').value='';$('#jmp').value='';apply()};
-$('#tm').onclick=()=>show('m');
-$('#ts').onclick=()=>show('s');
-$('#tp').onclick=()=>show('p');
-$('#tl').onclick=()=>show('l');
-$('#tk').onclick=()=>show('k');
-$('#mx').onclick=()=>$('#md').classList.add('hide');
-$('#md').onclick=e=>{const J=e.target.closest('[data-j]');if(J){$('#md').classList.add('hide');ctxJump(+J.dataset.j);return}if(e.target.id==='md')$('#md').classList.add('hide')};
-$('#mg').onclick=()=>{const i=+$('#md').dataset.go;$('#md').classList.add('hide');ctxJump(i)};
-const PATHS=new WeakMap();
-$('#f1').onchange=$('#f2').onchange=e=>load([...e.target.files]);
-async function walk(en,prefix){
- if(en.isFile){const f=await new Promise((res,rej)=>en.file(res,rej));PATHS.set(f,prefix+en.name);return[f]}
- const out=[],rd=en.createReader();
- for(;;){
-  const b=await new Promise((res,rej)=>rd.readEntries(res,rej));
-  if(!b.length)break;
-  for(const c of b)out.push(...await walk(c,prefix+en.name+'/'))
- }
- return out
-}
-addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('over')});
-addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').classList.remove('over')});
-addEventListener('drop',e=>{
- e.preventDefault();$('#drop').classList.remove('over');
- const dirs=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(x=>x&&x.isDirectory);
- if(!dirs.length){$('#st').textContent='Drop the export folder itself, not individual files.';return}
- $('#st').textContent='Reading folder…';
- Promise.all(dirs.map(d=>walk(d,''))).then(a=>load(a.flat())).catch(err=>{$('#st').textContent='Could not read folder: '+err.message})
-});
-document.querySelector('main').onclick=e=>{
- const PB=e.target.closest('[data-pin]');
- if(PB){togglePin(+PB.dataset.pin,PB);return}
- if(e.target.closest('[data-pe]')){exportPins();return}
- const NN=e.target.closest('[data-n]');
- if(NN){openNear(+NN.dataset.n);return}
- const TT=e.target.closest('[data-t]');
- if(TT){openThread(+TT.dataset.t);return}
- const T=e.target.closest('[data-th]');
- if(T){th=+T.dataset.th;apply();return}
- if(e.target.closest('[data-mc]')){mc+=120;gallery();return}
- if(e.target.closest('[data-lc]')){lc+=200;linkList();return}
- const p=e.target.closest('[data-p]'),c=e.target.closest('[data-c]'),im=e.target.closest('img');
- if(p){start=Math.max(0,start+(+p.dataset.p)*PAGE);render();scrollTo(0,0)}
- else if(c){
-  const i=+c.dataset.c;
-  $('#q').value='';$('#who').value='';$('#kind').value='';$('#d1').value='';$('#d2').value='';
-  th=-1;F=M;start=Math.max(0,i-60);flashIdx=i;show('m');
-  $('#cnt').textContent=`${M.length.toLocaleString()} of ${M.length.toLocaleString()}`;render()
- }
- else if(im){$('#lb img').src=im.src;$('#lb').style.display='flex'}
-};
-$('#lb').onclick=()=>{$('#lb').style.display='none'};
-addEventListener('keydown',e=>{if(e.key==='Escape'){$('#lb').style.display='none';$('#md').classList.add('hide')}if((e.metaKey||e.ctrlKey)&&e.key==='f'&&!$('#bar').classList.contains('hide')){e.preventDefault();$('#q').focus()}});
-</script>
+        function resolveAttachment(basePath, src) {
+            if (!src) return null;
+            if (/^(https?:|data:|blob:)/.test(src)) return src;
+
+            const parts = basePath.split('/').slice(0, -1);
+            for (const segment of decodeURIComponent(src.split('?')[0]).split('/')) {
+                if (segment === '..') parts.pop();
+                else if (segment && segment !== '.' && segment !== '~') parts.push(segment);
+            }
+
+            let file = files.get(parts.join('/'));
+            if (!file) {
+                const tail = parts.slice(-3).join('/');
+                for (const [path, candidate] of files) {
+                    if (path.endsWith(tail)) {
+                        file = candidate;
+                        break;
+                    }
+                }
+            }
+            if (!file) return null;
+
+            if (!objectUrls.has(file)) objectUrls.set(file, URL.createObjectURL(file));
+            return objectUrls.get(file);
+        }
+
+        function decodeFragment(href) {
+            const raw = href.slice(1);
+            try {
+                return decodeURIComponent(raw);
+            } catch {
+                return raw;
+            }
+        }
+
+        const cleanText = text => text.replace(REPLY_NOTE_LINE, '').replace(/\s+\n/g, '\n').trim();
+
+        function textParts(el, owns, hasMedia) {
+            const bubbles = [...el.querySelectorAll('.bubble')].filter(owns);
+            if (hasMedia || bubbles.some(node => node.textContent.trim())) return bubbles;
+
+            const parts = [...el.querySelectorAll('.message_part')].filter(owns);
+            if (parts.some(node => node.textContent.trim())) return parts;
+
+            const copy = el.cloneNode(true);
+            copy.querySelectorAll(`${NESTED}, .tapbacks, .sender, hr`).forEach(node => node.remove());
+            copy.querySelector('.timestamp')?.remove();
+            return [copy];
+        }
+
+        function readPart(node) {
+            const copy = node.cloneNode(true);
+            copy.querySelectorAll(NESTED).forEach(child => child.remove());
+            copy.querySelectorAll('br').forEach(child => child.replaceWith('\n'));
+            copy.querySelectorAll('.timestamp').forEach(child => {
+                const label = child.textContent.trim();
+                child.replaceWith(EDIT_HINT.test(label) ? `${MARK_START}${label}${MARK_END}` : '');
+            });
+
+            let raw = copy.textContent;
+            if (!raw.includes(MARK_START)) raw = raw.replace(EDIT_LABEL, label => `${MARK_START}${label}${MARK_END}`);
+
+            const pieces = raw.split(new RegExp(`${MARK_START}([^${MARK_END}]*)${MARK_END}`));
+            const versions = [{ label: 'Original', text: cleanText(pieces[0]) }];
+            for (let i = 1; i < pieces.length; i += 2) {
+                versions.push({ label: pieces[i], text: cleanText(pieces[i + 1] || '') });
+            }
+            return versions.filter(version => version.text);
+        }
+
+        function readText(el, owns, hasMedia) {
+            const unsentNode = [...el.querySelectorAll('.unsent')].find(owns);
+            const parts = textParts(el, owns, hasMedia).map(readPart);
+            let text = parts.map(versions => (versions.length ? versions.at(-1).text : '')).filter(Boolean).join('\n');
+            const versions = parts.find(list => list.length > 1) || null;
+
+            if (unsentNode && !text) text = unsentNode.textContent.trim();
+            return { text, versions, unsent: Boolean(unsentNode) };
+        }
+
+        function parseMessage(el, path) {
+            const owns = node => node.closest('.message') === el && !node.closest(NESTED);
+
+            const stamp = el.querySelector('.timestamp');
+            const time = stamp ? parseTimestamp(stamp.textContent) : NaN;
+            if (isNaN(time)) return null;
+
+            const sent = (el.querySelector('.sent, .received') || el).classList.contains('sent');
+            const sender = (el.querySelector('.sender')?.textContent || '').trim() || (sent ? 'Me' : 'Them');
+
+            const media = [...el.querySelectorAll('img, video, audio')]
+                .filter(node => owns(node) && !node.closest('.tapbacks'))
+                .map(node => {
+                    const src = node.getAttribute('src') || node.querySelector('source')?.getAttribute('src');
+                    return { type: node.tagName.toLowerCase(), src: resolveAttachment(path, src) };
+                });
+
+            const anchorIds = [...el.querySelectorAll('a[href^="#"]')]
+                .filter(node => node.closest('.message') === el && !node.closest('.tapbacks'))
+                .map(node => decodeFragment(node.getAttribute('href')));
+
+            const ids = [el.id, ...[...el.querySelectorAll('[id]')].filter(owns).map(node => node.id)].filter(Boolean);
+
+            const withoutNested = el.cloneNode(true);
+            withoutNested.querySelectorAll(NESTED).forEach(node => node.remove());
+            const isReply = anchorIds.length > 0 || REPLY_NOTE.test(withoutNested.textContent);
+
+            const { text, versions, unsent } = readText(el, owns, media.length > 0);
+
+            const tapbacks = [...el.querySelectorAll('.tapbacks')]
+                .filter(owns)
+                .map(node => node.textContent.replace(/\s+/g, ' ').trim())
+                .join(' ');
+
+            const nestedTimes = [...el.querySelectorAll('.replies .timestamp, .reply .timestamp')]
+                .map(node => parseTimestamp(node.textContent))
+                .filter(value => !isNaN(value));
+
+            const hrefs = [...el.querySelectorAll('a[href^="http"]')].filter(owns).map(node => node.getAttribute('href'));
+            const links = [...new Set([...(text.match(URL_RE) || []), ...hrefs].map(url => url.replace(/[.,;:!?)\]]+$/, '')))];
+
+            return { time, sent, sender, text, versions, unsent, media, tapbacks, ids, anchorIds, nestedTimes, isReply, links, parent: -1 };
+        }
+
+        function parseDocument(doc, path) {
+            doc.querySelectorAll('.message').forEach(el => {
+                if (el.closest(NESTED)) return;
+                const message = parseMessage(el, path);
+                if (message) messages.push(message);
+            });
+        }
+
+        function linkReplies() {
+            const indexById = new Map();
+            messages.forEach(m => m.ids.forEach(id => indexById.set(id, m.index)));
+            const lookup = id => (indexById.has(id) ? indexById.get(id) : indexById.get(id.split(/[.:]/)[0]));
+
+            const indexesByTime = new Map();
+            messages.forEach(m => {
+                if (!indexesByTime.has(m.time)) indexesByTime.set(m.time, []);
+                indexesByTime.get(m.time).push(m.index);
+            });
+
+            for (const m of messages) {
+                for (const id of m.anchorIds) {
+                    const target = lookup(id);
+                    if (target === undefined || target === m.index) continue;
+                    if (target > m.index) {
+                        if (messages[target].parent < 0) messages[target].parent = m.index;
+                    } else if (m.isReply && m.parent < 0) {
+                        m.parent = target;
+                    }
+                }
+                for (const time of m.nestedTimes) {
+                    for (const target of indexesByTime.get(time) || []) {
+                        if (target > m.index && messages[target].parent < 0 && messages[target].isReply) {
+                            messages[target].parent = m.index;
+                        }
+                    }
+                }
+            }
+
+            for (const m of messages) {
+                if (m.parent >= 0) (messages[m.parent].replies ||= []).push(m.index);
+            }
+        }
+
+        async function loadFolder(fileList) {
+            objectUrls.forEach(url => URL.revokeObjectURL(url));
+            objectUrls = new Map();
+            files = new Map();
+            messages = [];
+
+            const htmlFiles = [];
+            for (const file of fileList) {
+                files.set(pathOf(file), file);
+                if (/\.html?$/i.test(file.name)) htmlFiles.push(file);
+            }
+
+            let blocks = 0;
+            let sampleTimestamp = '';
+            try {
+                for (const file of htmlFiles) {
+                    dom.status.textContent = `Parsing ${file.name}…`;
+                    await new Promise(resolve => setTimeout(resolve, 20));
+                    const doc = new DOMParser().parseFromString(await file.text(), 'text/html');
+                    blocks += doc.querySelectorAll('.message').length;
+                    sampleTimestamp ||= doc.querySelector('.timestamp')?.textContent.trim() || '';
+                    parseDocument(doc, pathOf(file));
+                }
+            } catch (error) {
+                dom.status.textContent = `Error: ${error.message}`;
+                return;
+            }
+
+            if (!messages.length) {
+                dom.status.textContent = htmlFiles.length
+                    ? `Read ${htmlFiles.length} html file(s), ${blocks} message blocks, 0 parsed. Sample timestamp: "${sampleTimestamp}"`
+                    : 'No .html file in that selection.';
+                return;
+            }
+
+            dom.status.textContent = '';
+            messages.sort((a, b) => a.time - b.time);
+            messages.forEach((m, index) => (m.index = index));
+            linkReplies();
+
+            dom.dropZone.classList.add('hide');
+            dom.header.classList.remove('hide');
+            const first = dayKey(messages[0].time);
+            const last = dayKey(messages.at(-1).time);
+            for (const input of [dom.from, dom.to, dom.jump]) {
+                input.min = first;
+                input.max = last;
+            }
+
+            showTab('messages');
+            applyFilters();
+        }
+
+        function matchesKind(m, kind) {
+            if (!kind) return true;
+            if (kind === 'media') return m.media.length > 0;
+            if (kind === 'link') return m.links.length > 0;
+            return m.tapbacks !== '';
+        }
+
+        function matchesQuery(m, query) {
+            return (
+                m.text.toLowerCase().includes(query) ||
+                m.tapbacks.toLowerCase().includes(query) ||
+                (m.versions || []).some(version => version.text.toLowerCase().includes(query))
+            );
+        }
+
+        function applyFilters(jumpDate) {
+            const query = dom.search.value.trim().toLowerCase();
+            const who = dom.who.value;
+            const kind = dom.kind.value;
+            const from = dom.from.value ? new Date(`${dom.from.value}T00:00`).getTime() : -Infinity;
+            const to = dom.to.value ? new Date(`${dom.to.value}T23:59:59`).getTime() : Infinity;
+
+            filtered = messages.filter(m =>
+                m.time >= from &&
+                m.time <= to &&
+                (!who || (who === 'sent') === m.sent) &&
+                (!query || matchesQuery(m, query)) &&
+                matchesKind(m, kind)
+            );
+
+            windowStart = 0;
+            mediaLimit = MEDIA_STEP;
+            linkLimit = LINK_STEP;
+            positionOf = new Map(filtered.map((m, position) => [m.index, position]));
+
+            dom.scrubber.max = Math.max(0, filtered.length - 1);
+            dom.scrubber.value = 0;
+            dom.scrubberDate.textContent = filtered.length ? formatDate(filtered[0].time) : '';
+
+            if (jumpDate) {
+                const target = new Date(`${jumpDate}T00:00`).getTime();
+                windowStart = Math.max(0, filtered.findIndex(m => m.time >= target));
+            }
+
+            dom.count.textContent = `${filtered.length.toLocaleString()} of ${messages.length.toLocaleString()}`;
+            renderMessages();
+            renderActiveTab();
+        }
+
+        function resetFilters() {
+            dom.search.value = '';
+            dom.who.value = '';
+            dom.kind.value = '';
+            dom.from.value = '';
+            dom.to.value = '';
+            dom.jump.value = '';
+        }
+
+        function jumpToMessage(index) {
+            resetFilters();
+            filtered = messages;
+            windowStart = Math.max(0, index - 60);
+            flashIndex = index;
+            showTab('messages');
+            dom.count.textContent = `${messages.length.toLocaleString()} of ${messages.length.toLocaleString()}`;
+            renderMessages();
+        }
+
+        function highlightHtml(text, query) {
+            let html = escapeHtml(text).replace(URL_RE, url => `<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
+            if (query) {
+                const pattern = new RegExp(`(<[^>]+>)|(${escapeRegExp(escapeHtml(query))})`, 'gi');
+                html = html.replace(pattern, (match, tag, hit) => tag || `<mark>${hit}</mark>`);
+            }
+            return html;
+        }
+
+        function attachmentHtml(item) {
+            if (!item.src) return '<div class="missing">attachment not found</div>';
+            if (item.type === 'img') return `<img src="${item.src}" loading="lazy" alt="">`;
+            if (item.type === 'video') return `<video src="${item.src}" controls preload="metadata"></video>`;
+            return `<audio src="${item.src}" controls></audio>`;
+        }
+
+        function senderPrefix(m) {
+            return m.sent ? '' : `${escapeHtml(m.sender)} · `;
+        }
+
+        function replyTagHtml(m) {
+            if (m.parent >= 0) return `<div class="reply-tag" data-act="thread" data-i="${m.index}">↩ Reply · see thread</div>`;
+            if (m.isReply) return `<div class="reply-tag" data-act="thread" data-i="${m.index}">↩ replied to an earlier message</div>`;
+            return '';
+        }
+
+        function pinButtonHtml(m) {
+            const pinned = pins.has(pinKey(m));
+            return `<button class="pin${pinned ? ' on' : ''}" data-act="pin" data-i="${m.index}">${pinned ? '★' : '☆'}</button>`;
+        }
+
+        function messageHtml(m, query, showContext) {
+            let content = m.media.map(attachmentHtml).join('');
+            if (m.text) content += m.unsent ? `<span class="missing">${escapeHtml(m.text)}</span>` : highlightHtml(m.text, query);
+            if (!content) content = '<span class="missing">(empty)</span>';
+
+            const contextBtn = showContext ? `<button class="context" data-act="context" data-i="${m.index}">Context</button>` : '';
+            const repliesBtn = m.replies
+                ? `<button class="replies-btn" data-act="thread" data-i="${m.index}">${m.replies.length} repl${m.replies.length > 1 ? 'ies' : 'y'}</button>`
+                : '';
+            const editedBtn = m.versions ? `<button class="edited-btn" data-act="edits" data-i="${m.index}">Edited · see original</button>` : '';
+            const tapbacks = m.tapbacks ? `<div class="tapbacks">${escapeHtml(m.tapbacks)}</div>` : '';
+
+            return `<div class="msg ${m.sent ? 'sent' : ''}" data-i="${m.index}">${replyTagHtml(m)}<div class="bubble">${content}${contextBtn}${pinButtonHtml(m)}</div>${editedBtn}${repliesBtn}${tapbacks}</div>`;
+        }
+
+        function renderMessages() {
+            const query = dom.search.value.trim();
+
+            if (windowStart !== renderedStart || filtered !== renderedList || flashIndex >= 0) {
+                windowEnd = Math.min(filtered.length, windowStart + PAGE_SIZE);
+                renderedStart = windowStart;
+                renderedList = filtered;
+            }
+
+            const visible = filtered.slice(windowStart, windowEnd);
+            if (!visible.length) {
+                dom.list.innerHTML = '<p class="empty">No messages match.</p>';
+                return;
+            }
+
+            const showContext = filtered.length !== messages.length;
+            let html = windowStart > 0 ? '<div class="sentinel" data-dir="-1"></div>' : '';
+            let currentDay = '';
+            let previous = null;
+
+            for (const m of visible) {
+                const key = dayKey(m.time);
+                if (key !== currentDay) {
+                    currentDay = key;
+                    previous = null;
+                    html += `<div class="day">${formatDay(m.time)}</div>`;
+                }
+                if (!previous || previous.sent !== m.sent || m.time - previous.time > TEN_MINUTES) {
+                    html += `<div class="meta ${m.sent ? 'sent' : ''}">${senderPrefix(m)}${formatTime(m.time)}</div>`;
+                }
+                previous = m;
+                html += messageHtml(m, query, showContext);
+            }
+
+            if (windowEnd < filtered.length) html += '<div class="sentinel" data-dir="1"></div>';
+
+            dom.list.innerHTML = html;
+            sentinelObserver.disconnect();
+            dom.list.querySelectorAll('.sentinel').forEach(node => sentinelObserver.observe(node));
+
+            if (flashIndex >= 0) {
+                const target = dom.list.querySelector(`.msg[data-i="${flashIndex}"]`);
+                if (target) {
+                    target.classList.add('flash');
+                    target.scrollIntoView({ block: 'center' });
+                }
+                flashIndex = -1;
+            }
+        }
+
+        function keepPosition(change) {
+            const anchor = [...dom.list.querySelectorAll('.msg')].find(node => node.getBoundingClientRect().bottom > 0);
+            const index = anchor?.dataset.i;
+            const top = anchor ? anchor.getBoundingClientRect().top : 0;
+
+            change();
+
+            const moved = index && dom.list.querySelector(`.msg[data-i="${index}"]`);
+            if (moved) scrollBy(0, moved.getBoundingClientRect().top - top);
+        }
+
+        function growWindow(direction) {
+            if (direction < 0) {
+                windowStart = Math.max(0, windowStart - PAGE_SIZE);
+                if (windowEnd - windowStart > MAX_WINDOW) windowEnd = windowStart + MAX_WINDOW;
+            } else {
+                windowEnd = Math.min(filtered.length, windowEnd + PAGE_SIZE);
+                if (windowEnd - windowStart > MAX_WINDOW) windowStart = windowEnd - MAX_WINDOW;
+            }
+            renderedStart = windowStart;
+            renderMessages();
+        }
+
+        const sentinelObserver = new IntersectionObserver(entries => {
+            const hit = entries.find(entry => entry.isIntersecting);
+            if (hit) keepPosition(() => growWindow(+hit.target.dataset.dir));
+        }, { rootMargin: '800px' });
+
+        function syncScrubber() {
+            if (scrollFrame || scrubbing || activeTab !== 'messages') return;
+            scrollFrame = requestAnimationFrame(() => {
+                scrollFrame = 0;
+                const first = [...dom.list.querySelectorAll('.msg')].find(node => node.getBoundingClientRect().bottom > 140);
+                const position = first && positionOf.get(+first.dataset.i);
+                if (position === undefined) return;
+                dom.scrubber.value = position;
+                dom.scrubberDate.textContent = formatDate(filtered[position].time);
+            });
+        }
+
+        function onScrub() {
+            const position = +dom.scrubber.value;
+            dom.scrubberDate.textContent = filtered[position] ? formatDate(filtered[position].time) : '';
+            clearTimeout(scrubTimer);
+            scrubTimer = setTimeout(() => {
+                if (!filtered[position]) return;
+                windowStart = Math.max(0, position - 30);
+                renderMessages();
+                dom.list.querySelector(`.msg[data-i="${filtered[position].index}"]`)?.scrollIntoView({ block: 'start' });
+            }, 80);
+        }
+
+        function showTab(name) {
+            activeTab = name;
+            dom.scrubberRow.classList.toggle('hide', name !== 'messages');
+            TABS.forEach(tab => byId(`tab-${tab}`).classList.toggle('hide', tab !== name));
+            document.querySelectorAll('[data-tab]').forEach(button => button.classList.toggle('on', button.dataset.tab === name));
+            renderActiveTab();
+        }
+
+        function renderActiveTab() {
+            if (activeTab === 'media') renderMedia();
+            else if (activeTab === 'links') renderLinks();
+            else if (activeTab === 'pins') renderPins();
+            else if (activeTab === 'stats') renderStats();
+        }
+
+        function renderMedia() {
+            const container = byId('tab-media');
+            const items = filtered.flatMap(m => m.media.filter(item => item.src).map(item => ({ item, m })));
+            if (!items.length) {
+                container.innerHTML = '<p class="empty">No media in this filter.</p>';
+                return;
+            }
+
+            const tiles = items.slice(0, mediaLimit).map(({ item, m }) => {
+                let tag;
+                if (item.type === 'img') tag = `<img src="${item.src}" loading="lazy" alt="">`;
+                else if (item.type === 'video') tag = `<video src="${item.src}#t=0.1" preload="metadata" controls></video>`;
+                else tag = `<audio src="${item.src}" controls></audio>`;
+                return `<div class="tile">${tag}<span class="tile-date">${formatDate(m.time)}</span><button data-act="near" data-i="${m.index}">Context</button></div>`;
+            });
+            const more = items.length > mediaLimit ? '<div class="pager"><button data-act="more-media">Show more</button></div>' : '';
+
+            container.innerHTML = `<div class="muted summary">${items.length.toLocaleString()} items</div><div class="tiles">${tiles.join('')}</div>${more}`;
+        }
+
+        function renderLinks() {
+            const container = byId('tab-links');
+            const items = filtered.flatMap(m => m.links.map(url => ({ url, m })));
+            if (!items.length) {
+                container.innerHTML = '<p class="empty">No links in this filter.</p>';
+                return;
+            }
+
+            const rows = items.slice(0, linkLimit).map(({ url, m }) => {
+                const label = url.length > 80 ? `${url.slice(0, 80)}…` : url;
+                const who = m.sent ? 'Me' : escapeHtml(m.sender);
+                return `<li><span><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a><br><span class="muted">${escapeHtml(hostname(url) || url)} · ${who} · ${formatDate(m.time)}</span></span><button data-act="near" data-i="${m.index}">Context</button></li>`;
+            });
+            const more = items.length > linkLimit ? '<div class="pager"><button data-act="more-links">Show more</button></div>' : '';
+
+            container.innerHTML = `<div class="muted summary">${items.length.toLocaleString()} links</div><div class="card"><ol class="link-list">${rows.join('')}</ol></div>${more}`;
+        }
+
+        const pins = new Map();
+
+        const pinKey = m => m.ids[0] || `${m.time}|${m.sent}|${m.text.slice(0, 60)}`;
+
+        function openPinDb() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('mv', 1);
+                request.onupgradeneeded = () => request.result.createObjectStore('k');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function readPinDb() {
+            try {
+                const db = await openPinDb();
+                return await new Promise(resolve => {
+                    const request = db.transaction('k').objectStore('k').get(PIN_STORAGE_KEY);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => resolve(null);
+                });
+            } catch {
+                return null;
+            }
+        }
+
+        async function writePinDb(entries) {
+            try {
+                const db = await openPinDb();
+                db.transaction('k', 'readwrite').objectStore('k').put(entries, PIN_STORAGE_KEY);
+            } catch {}
+        }
+
+        function savePins() {
+            const entries = [...pins.entries()];
+            try {
+                localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(entries));
+            } catch {}
+            writePinDb(entries);
+        }
+
+        function mergePins(entries) {
+            for (const entry of entries) {
+                const [key, snapshot] = Array.isArray(entry) ? entry : [entry, {}];
+                if (!pins.has(key) || !pins.get(key).time) pins.set(key, snapshot);
+            }
+        }
+
+        async function loadPins() {
+            let local = [];
+            try {
+                local = JSON.parse(localStorage.getItem(PIN_STORAGE_KEY) || '[]');
+            } catch {}
+            mergePins([...((await readPinDb()) || []), ...local]);
+            if (activeTab === 'pins' && messages.length) renderPins();
+        }
+
+        function exportPins() {
+            const blob = new Blob([JSON.stringify([...pins.entries()], null, 1)], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'pinned-messages.json';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        }
+
+        async function importPins(file) {
+            try {
+                const entries = JSON.parse(await file.text());
+                for (const [key, snapshot] of entries.map(entry => (Array.isArray(entry) ? entry : [entry, {}]))) {
+                    pins.set(key, snapshot);
+                }
+                savePins();
+                renderPins();
+            } catch {}
+        }
+
+        function togglePin(index, button) {
+            const m = messages[index];
+            const key = pinKey(m);
+            if (pins.has(key)) pins.delete(key);
+            else pins.set(key, { time: m.time, sender: m.sender, text: m.text.slice(0, 300) });
+            savePins();
+
+            if (activeTab === 'pins') {
+                renderPins();
+                return;
+            }
+            const pinned = pins.has(key);
+            button.textContent = pinned ? '★' : '☆';
+            button.classList.toggle('on', pinned);
+        }
+
+        function renderPins() {
+            const container = byId('tab-pins');
+            const pinned = messages.filter(m => pins.has(pinKey(m)));
+            const toolbar = `<div class="toolbar"><button data-act="export-pins">Export pins</button><label class="file-btn">Import pins<input type="file" id="importPins" accept=".json" hidden></label><span class="muted">${pinned.length} pinned</span></div>`;
+
+            if (!pinned.length) {
+                container.innerHTML = `${toolbar}<p class="empty">No pinned messages yet. Hover a message and tap ☆.</p>`;
+                return;
+            }
+
+            const rows = pinned.map(m => {
+                const image = m.media.find(item => item.type === 'img' && item.src);
+                const thumb = image ? `<img class="pin-thumb" src="${image.src}" alt="">` : '';
+                const who = m.sent ? 'Me' : escapeHtml(m.sender);
+                return `<li><span>${who} · <span class="muted">${formatDate(m.time)}</span><br>${escapeHtml(m.text.slice(0, 200))}${thumb}</span><span><button data-act="context" data-i="${m.index}">Context</button> <button data-act="pin" data-i="${m.index}">Unpin</button></span></li>`;
+            });
+
+            container.innerHTML = `${toolbar}<div class="card"><ol class="link-list">${rows.join('')}</ol></div>`;
+        }
+
+        function miniMessageHtml(m, highlight) {
+            const images = m.media.map(item => (item.src && item.type === 'img' ? `<img src="${item.src}" alt="">` : '')).join('');
+            return `<div class="msg ${m.sent ? 'sent' : ''}${highlight ? ' flash' : ''}"><div class="meta ${m.sent ? 'sent' : ''}">${senderPrefix(m)}${formatDate(m.time)} ${formatTime(m.time)}</div><div class="bubble">${images}${escapeHtml(m.text)}</div><button class="jump-btn" data-act="context" data-i="${m.index}">Jump here</button></div>`;
+        }
+
+        function showPopup(title, html) {
+            dom.popupTitle.textContent = title;
+            dom.popupBody.innerHTML = html;
+            dom.popup.classList.remove('hide');
+            dom.popupBody.querySelector('.flash')?.scrollIntoView({ block: 'center' });
+        }
+
+        function openPopup(title, indexes, focusIndex, note = '') {
+            const rows = indexes.map(i => miniMessageHtml(messages[i], i === focusIndex)).join('');
+            showPopup(title, (note ? `<p class="muted">${note}</p>` : '') + rows);
+        }
+
+        function openEdits(index) {
+            const m = messages[index];
+            const rows = m.versions.map((version, i) => {
+                const label = i === m.versions.length - 1 ? `${version.label} (current)` : version.label;
+                return `<div class="msg ${m.sent ? 'sent' : ''}"><div class="meta ${m.sent ? 'sent' : ''}">${escapeHtml(label)}</div><div class="bubble">${escapeHtml(version.text)}</div></div>`;
+            });
+            showPopup('Edit history', rows.join(''));
+        }
+
+        function closePopup() {
+            dom.popup.classList.add('hide');
+        }
+
+        function range(from, to) {
+            const out = [];
+            for (let i = Math.max(0, from); i <= Math.min(messages.length - 1, to); i++) out.push(i);
+            return out;
+        }
+
+        function openThread(index) {
+            const m = messages[index];
+            if (m.parent < 0 && !m.replies) {
+                openPopup(
+                    'Nearby messages',
+                    range(index - 8, index + 2),
+                    index,
+                    "The export doesn't link this reply to its original, so these are the nearby messages."
+                );
+                return;
+            }
+
+            let root = index;
+            while (messages[root].parent >= 0) root = messages[root].parent;
+
+            const thread = new Set([root]);
+            const stack = [root];
+            while (stack.length) {
+                for (const reply of messages[stack.pop()].replies || []) {
+                    if (!thread.has(reply)) {
+                        thread.add(reply);
+                        stack.push(reply);
+                    }
+                }
+            }
+
+            const indexes = [...thread].sort((a, b) => a - b);
+            openPopup(`Thread · ${indexes.length} messages`, indexes, index);
+        }
+
+        function openNear(index) {
+            openPopup('Context', range(index - 6, index + 6), index);
+        }
+
+        function openLightbox(src) {
+            dom.lightboxImage.src = src;
+            dom.lightbox.style.display = 'flex';
+        }
+
+        function closeLightbox() {
+            dom.lightbox.style.display = 'none';
+        }
+
+        function median(values) {
+            if (!values.length) return null;
+            return [...values].sort((a, b) => a - b)[values.length >> 1];
+        }
+
+        function formatDuration(ms) {
+            if (ms == null) return '–';
+            if (ms < 60000) return `${Math.round(ms / 1000)}s`;
+            if (ms < 3600000) return `${Math.round(ms / 60000)} min`;
+            return `${(ms / 3600000).toFixed(1)} h`;
+        }
+
+        function wordsIn(text) {
+            return text.toLowerCase().replace(/[’‘]/g, "'").replace(URL_RE, ' ').match(/[a-z][a-z']{2,}/g) || [];
+        }
+
+        function barsHtml(values, labels) {
+            const max = Math.max(...values, 1);
+            const bars = values.map((value, i) => `<i title="${labels[i]}: ${value}" style="height:${(value / max) * 100}%"></i>`);
+            return `<div class="bars">${bars.join('')}</div>`;
+        }
+
+        function rankedHtml(entries) {
+            const rows = entries.map(([key, value]) => `<li><span>${escapeHtml(String(key))}</span><b>${value}</b></li>`);
+            return `<ol>${rows.join('') || '<li class="muted">none</li>'}</ol>`;
+        }
+
+        function pairHtml(left, right) {
+            return `<div class="pair"><div><div class="stat-value">${left}</div><div class="muted">me</div></div><div><div class="stat-value">${right}</div><div class="muted">them</div></div></div>`;
+        }
+
+        function cardHtml(title, body, extraClass = '') {
+            return `<div class="card ${extraClass}"><h3>${title}</h3>${body}</div>`;
+        }
+
+        function renderStats() {
+            const container = byId('tab-stats');
+            const list = filtered;
+            if (!list.length) {
+                container.innerHTML = '<p class="empty">No messages in this filter.</p>';
+                return;
+            }
+
+            const hourCounts = new Array(24).fill(0);
+            const weekdayCounts = new Array(7).fill(0);
+            const dayCounts = new Map();
+            const monthCounts = new Map();
+            const words = { sent: new Map(), received: new Map() };
+            const emoji = new Map();
+            const domains = new Map();
+            const replyGaps = { sent: [], received: [] };
+            const starters = { sent: 0, received: 0 };
+            let sentCount = 0;
+            let mediaCount = 0;
+            let linkCount = 0;
+
+            list.forEach((m, i) => {
+                const date = new Date(m.time);
+                const day = dayKey(m.time);
+                const side = m.sent ? 'sent' : 'received';
+
+                hourCounts[date.getHours()]++;
+                weekdayCounts[date.getDay()]++;
+                increment(dayCounts, day);
+                increment(monthCounts, day.slice(0, 7));
+                if (m.sent) sentCount++;
+                mediaCount += m.media.length;
+                linkCount += m.links.length;
+
+                m.links.forEach(url => {
+                    const host = hostname(url);
+                    if (host) increment(domains, host);
+                });
+                wordsIn(m.text).forEach(word => {
+                    if (!STOP_WORDS.has(word)) increment(words[side], word);
+                });
+                (m.text.match(/\p{Extended_Pictographic}/gu) || []).forEach(symbol => increment(emoji, symbol));
+
+                const previous = list[i - 1];
+                const gap = previous ? m.time - previous.time : Infinity;
+                if (gap > SIX_HOURS) starters[side]++;
+                else if (previous.sent !== m.sent) replyGaps[side].push(gap);
+            });
+
+            const dayKeys = [...dayCounts.keys()].sort();
+            const dayNumbers = dayKeys.map(key => Math.round(Date.parse(key) / DAY_MS));
+            let streak = 1;
+            let bestStreak = 1;
+            let longestGap = 0;
+            let gapAfter = '';
+            for (let i = 1; i < dayNumbers.length; i++) {
+                const step = dayNumbers[i] - dayNumbers[i - 1];
+                streak = step === 1 ? streak + 1 : 1;
+                bestStreak = Math.max(bestStreak, streak);
+                if (step - 1 > longestGap) {
+                    longestGap = step - 1;
+                    gapAfter = dayKeys[i - 1];
+                }
+            }
+
+            const busiest = topEntries(dayCounts, 1)[0];
+            const months = [...monthCounts.keys()].sort();
+            const spanDays = Math.max(1, Math.round((list.at(-1).time - list[0].time) / DAY_MS) + 1);
+            const hourLabels = Array.from({ length: 24 }, (_, i) => `${i % 12 || 12}${i < 12 ? 'a' : 'p'}`);
+            const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+            const cards = [
+                cardHtml('Messages', `<div class="stat-value">${list.length.toLocaleString()}</div><div class="muted">${sentCount.toLocaleString()} sent · ${(list.length - sentCount).toLocaleString()} received · ${(list.length / spanDays).toFixed(1)}/day</div>`),
+                cardHtml('Busiest day', `<div class="stat-value">${busiest[1]}</div><div class="muted">${busiest[0]} · ${dayCounts.size} active days of ${spanDays}</div>`),
+                cardHtml('Longest streak', `<div class="stat-value">${bestStreak} days</div><div class="muted">longest silence: ${longestGap} days${longestGap ? ` after ${gapAfter}` : ''}</div>`),
+                cardHtml('Media and links', `<div class="stat-value">${mediaCount.toLocaleString()}</div><div class="muted">attachments · ${linkCount.toLocaleString()} links shared</div>`),
+                cardHtml('Median reply time', pairHtml(formatDuration(median(replyGaps.sent)), formatDuration(median(replyGaps.received)))),
+                cardHtml('Starts the conversation (6h+ gap)', pairHtml(starters.sent, starters.received)),
+                cardHtml('Messages by month', `${barsHtml(months.map(month => monthCounts.get(month)), months)}<div class="axis"><span>${months[0]}</span><span>${months.at(-1)}</span></div>`, 'wide'),
+                cardHtml('By hour', `${barsHtml(hourCounts, hourLabels)}<div class="axis"><span>12a</span><span>12p</span><span>11p</span></div>`),
+                cardHtml('By weekday', `${barsHtml(weekdayCounts, weekdayLabels)}<div class="axis">${weekdayLabels.map(label => `<span>${label}</span>`).join('')}</div>`),
+                cardHtml('Top words · me', rankedHtml(topEntries(words.sent, 10))),
+                cardHtml('Top words · them', rankedHtml(topEntries(words.received, 10))),
+                cardHtml('Top emoji', rankedHtml(topEntries(emoji, 10))),
+                cardHtml('Top link domains', rankedHtml(topEntries(domains, 10))),
+            ];
+
+            container.innerHTML = `<div class="stat-grid">${cards.join('')}</div>`;
+        }
+
+        async function readEntry(entry, prefix) {
+            if (entry.isFile) {
+                const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+                filePaths.set(file, prefix + entry.name);
+                return [file];
+            }
+
+            const reader = entry.createReader();
+            const collected = [];
+            for (;;) {
+                const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+                if (!batch.length) break;
+                for (const child of batch) collected.push(...(await readEntry(child, `${prefix}${entry.name}/`)));
+            }
+            return collected;
+        }
+
+        function onDrop(event) {
+            event.preventDefault();
+            dom.dropZone.classList.remove('over');
+
+            const folders = [...event.dataTransfer.items]
+                .map(item => item.webkitGetAsEntry && item.webkitGetAsEntry())
+                .filter(entry => entry && entry.isDirectory);
+            if (!folders.length) {
+                dom.status.textContent = 'Drop the export folder itself, not individual files.';
+                return;
+            }
+
+            dom.status.textContent = 'Reading folder…';
+            Promise.all(folders.map(folder => readEntry(folder, '')))
+                .then(groups => loadFolder(groups.flat()))
+                .catch(error => {
+                    dom.status.textContent = `Could not read folder: ${error.message}`;
+                });
+        }
+
+        const actions = {
+            pin: target => togglePin(+target.dataset.i, target),
+            context: target => {
+                closePopup();
+                jumpToMessage(+target.dataset.i);
+            },
+            near: target => openNear(+target.dataset.i),
+            thread: target => openThread(+target.dataset.i),
+            edits: target => openEdits(+target.dataset.i),
+            'export-pins': exportPins,
+            'more-media': () => {
+                mediaLimit += MEDIA_STEP;
+                renderMedia();
+            },
+            'more-links': () => {
+                linkLimit += LINK_STEP;
+                renderLinks();
+            },
+        };
+
+        document.querySelector('main').addEventListener('click', event => {
+            const target = event.target.closest('[data-act]');
+            if (target) {
+                actions[target.dataset.act]?.(target);
+                return;
+            }
+            const image = event.target.closest('img');
+            if (image) openLightbox(image.src);
+        });
+
+        dom.popup.addEventListener('click', event => {
+            const target = event.target.closest('[data-act]');
+            if (target) actions[target.dataset.act]?.(target);
+            else if (event.target === dom.popup) closePopup();
+        });
+
+        document.addEventListener('change', event => {
+            if (event.target.id === 'importPins' && event.target.files[0]) importPins(event.target.files[0]);
+        });
+
+        document.querySelectorAll('[data-tab]').forEach(button => {
+            button.addEventListener('click', () => showTab(button.dataset.tab));
+        });
+
+        dom.search.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => applyFilters(), 150);
+        });
+
+        for (const control of [dom.who, dom.kind, dom.from, dom.to]) {
+            control.addEventListener('change', () => applyFilters());
+        }
+
+        dom.jump.addEventListener('change', event => {
+            if (!event.target.value) return;
+            showTab('messages');
+            applyFilters(event.target.value);
+        });
+
+        dom.clear.addEventListener('click', () => {
+            resetFilters();
+            applyFilters();
+        });
+
+        dom.scrubber.addEventListener('input', onScrub);
+        dom.scrubber.addEventListener('pointerdown', () => (scrubbing = true));
+        addEventListener('pointerup', () => (scrubbing = false));
+        addEventListener('scroll', syncScrubber, { passive: true });
+
+        dom.popupClose.addEventListener('click', closePopup);
+        dom.lightbox.addEventListener('click', closeLightbox);
+
+        dom.folderInput.addEventListener('change', event => loadFolder([...event.target.files]));
+        dom.folderMore.addEventListener('change', event => loadFolder([...event.target.files]));
+
+        addEventListener('dragover', event => {
+            event.preventDefault();
+            dom.dropZone.classList.add('over');
+        });
+        addEventListener('dragleave', event => {
+            if (!event.relatedTarget) dom.dropZone.classList.remove('over');
+        });
+        addEventListener('drop', onDrop);
+
+        addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeLightbox();
+                closePopup();
+            }
+            if ((event.metaKey || event.ctrlKey) && event.key === 'f' && !dom.header.classList.contains('hide')) {
+                event.preventDefault();
+                dom.search.focus();
+            }
+        });
+
+        loadPins();
+        try {
+            navigator.storage?.persist?.();
+        } catch {}
+    </script>
 </body>
 </html>
